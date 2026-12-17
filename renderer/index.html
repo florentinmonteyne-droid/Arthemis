@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>AI Orchestrator</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>🤖 AI Orchestrator</h1>
+    <p>Claude &amp; Codex travaillent ensemble sur ton projet.</p>
+  </header>
+
+  <section id="setup">
+    <label>Description du projet
+      <textarea id="description" rows="4" placeholder="Ex : une application de gestion de tâches en Python avec sauvegarde JSON..."></textarea>
+    </label>
+
+    <label>Dossier du projet
+      <div class="row">
+        <input type="text" id="projectDir" readonly placeholder="Aucun dossier choisi" />
+        <button id="pickDir">Parcourir…</button>
+      </div>
+    </label>
+
+    <div class="row options">
+      <label class="checkbox"><input type="checkbox" id="fullAuto" /> Mode autonome (les IA écrivent sans demander)</label>
+      <label class="checkbox"><input type="checkbox" id="requireApproval" checked /> Valider chaque tâche manuellement</label>
+    </div>
+
+    <div class="row actions">
+      <button id="start" class="primary">🚀 Lancer le projet</button>
+      <button id="cancel" disabled>⏹ Arrêter</button>
+    </div>
+  </section>
+
+  <section id="approval" class="hidden">
+    <div class="approval-box">
+      <span id="approvalText"></span>
+      <div class="row">
+        <button id="approveYes" class="primary">✅ Approuver</button>
+        <button id="approveNo">❌ Refuser et arrêter</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="board">
+    <h2>Tâches</h2>
+    <ul id="taskList"></ul>
+  </section>
+
+  <section id="logs">
+    <h2>Journal en direct</h2>
+    <pre id="logOutput"></pre>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>

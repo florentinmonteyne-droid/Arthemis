@@ -1,0 +1,22 @@
+{
+  "name": "ai-orchestrator",
+  "version": "0.1.0",
+  "description": "Orchestrateur de bureau : Claude et Codex travaillent ensemble sur vos projets.",
+  "main": "main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "author": "Vous",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "com.local.ai-orchestrator",
+    "productName": "AI Orchestrator",
+    "files": ["main/**", "renderer/**", "preload.js", "package.json"],
+    "directories": { "output": "dist" }
+  }
+}

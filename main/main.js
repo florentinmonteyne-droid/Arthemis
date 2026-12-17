@@ -1,6 +1,7 @@
 const { app, BrowserWindow, ipcMain, dialog } = require('electron');
 const path = require('path');
 const { Orchestrator } = require('./orchestrator');
+const { Vault } = require('./memory/vault');
 
 let win = null;
 let orchestrator = null;
@@ -37,6 +38,15 @@ ipcMain.handle('pick-project-dir', async () => {
   });
   if (result.canceled || result.filePaths.length === 0) return null;
   return result.filePaths[0];
+});
+
+ipcMain.handle('memory:load', (_event, projectDir) => {
+  try {
+    const vault = new Vault(projectDir);
+    return { ok: true, ...vault.export() };
+  } catch (err) {
+    return { ok: false, error: String(err.message || err) };
+  }
 });
 
 ipcMain.handle('orchestrator:start', (_event, params) => {

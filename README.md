@@ -41,6 +41,29 @@ L'installateur est généré dans le dossier `dist/`.
 4. Si « Valider chaque tâche » est coché, tu approuves chaque étape avant exécution.
 5. Après chaque tâche de code, Claude relit le travail de Codex et corrige si besoin.
 
+## Mémoire projet (technologie Obsidian)
+
+Chaque projet possède un coffre de connaissances dans `.arthemis/memory/` : des notes
+Markdown reliées entre elles par des liens `[[wiki]]`, exactement comme un coffre Obsidian.
+
+- Types de notes : `project` (la description), `task` (une tâche du plan), `result`
+  (ce que l'IA a fait), `review` (relectures de Claude), `decision` (décisions notées par les IA).
+- Les IA sont invitées à y consigner leurs décisions importantes, liées aux notes concernées.
+- L'interface affiche le graphe de ces notes (nœuds colorés par type, liens dessinés).
+- Tu peux ouvrir le dossier `.arthemis/memory/` directement dans Obsidian : les liens
+  `[[...]]` et le frontmatter YAML sont nativement compatibles.
+
+Chaque note a un frontmatter YAML :
+
+```yaml
+---
+id: 003-choix-de-sqlite
+type: decision
+title: Choix de SQLite pour le stockage
+created: 2025-01-01T12:00:00.000Z
+---
+```
+
 ## Sécurité
 
 - Le **mode autonome** ajoute `--dangerously-skip-permissions` (Claude) et `--full-auto` (Codex) :

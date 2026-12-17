@@ -1,5 +1,6 @@
 const { claudeRunner } = require('./runners/claude');
 const { codexRunner } = require('./runners/codex');
+const { Vault } = require('./memory/vault');
 
 const ROLE_AGENTS = {
   analyse: 'claude',
@@ -9,6 +10,14 @@ const ROLE_AGENTS = {
   relecture: 'claude',
   autre: 'codex',
 };
+
+const MEMORY_INSTRUCTIONS = [
+  'Mémoire projet : le dossier .arthemis/memory contient des notes Markdown reliées entre elles',
+  'par des liens [[id-titre]] (comme dans Obsidian). Consulte-les si besoin de contexte.',
+  "Avant de terminer, enregistre tes décisions importantes dans une nouvelle note de ce dossier,",
+  'avec un frontmatter identique aux notes existantes (id, type: decision, title, created) et des liens',
+  '[[...]] vers les notes concernées. Une décision par note.',
+].join('\n');
 
 function agentForRole(role) {
   return ROLE_AGENTS[role] || ROLE_AGENTS.autre;
@@ -33,6 +42,17 @@ class Orchestrator {
     this.emit = emit;
     this.cancelled = false;
     this.pendingApproval = null;
+    this.vault = null;
+    this.projectNoteId = null;
+  }
+
+  initVault(projectDir, description) {
+    this.vault = new Vault(projectDir);
+    this.projectNoteId = this.vault.createNote({
+      type: 'project',
+      title: description.trim().split(/\r?\n/)[0].slice(0, 60) || 'Projet',
+      content: `# Description du projet\n\n${description.trim()}`,
+    });
   }
 
   log(agent, line) {
@@ -103,6 +123,18 @@ class Orchestrator {
     }));
   }
 
+  createTaskNotes(tasks) {
+    if (!this.vault) return;
+    for (const task of tasks) {
+      task.noteId = this.vault.createNote({
+        type: 'task',
+        title: task.title,
+        links: [this.projectNoteId],
+        content: `Rôle : ${task.role}\nAgent : ${task.agent}\n\n${task.details}`.trim(),
+      });
+    }
+  }
+
   async execute(tasks, description, cwd, options) {
     const { fullAuto, requireApproval, maxReviewLoops } = options;
 
@@ -125,10 +157,20 @@ class Orchestrator {
         '',
         'Réalise cette tâche directement dans le dossier (crée/modifie les fichiers nécessaires),',
         'puis résume en quelques lignes ce que tu as fait.',
+        '',
+        MEMORY_INSTRUCTIONS,
       ].join('\n');
 
       try {
-        await this.runAgent(task.agent, prompt, cwd, fullAuto);
+        const output = await this.runAgent(task.agent, prompt, cwd, fullAuto);
+        if (this.vault && task.noteId) {
+          this.vault.createNote({
+            type: 'result',
+            title: `Résultat : ${task.title}`,
+            links: [task.noteId],
+            content: String(output).slice(0, 2000),
+          });
+        }
         this.taskStatus(task, 'done');
       } catch (err) {
         this.emit({ type: 'log', agent: 'system', line: String(err.message || err) });
@@ -155,10 +197,20 @@ class Orchestrator {
         'Relis les fichiers concernés. Si tout est correct, réponds exactement : OK',
         'Sinon, liste les problèmes et corrige-les directement dans les fichiers,',
         'puis termine par une ligne "CORRECTIONS: <résumé>".',
+        '',
+        MEMORY_INSTRUCTIONS,
       ].join('\n');
 
       try {
         const output = await this.runAgent('claude', reviewPrompt, cwd, fullAuto);
+        if (this.vault && task.noteId) {
+          this.vault.createNote({
+            type: 'review',
+            title: `Relecture : ${task.title} (boucle ${i + 1})`,
+            links: [task.noteId],
+            content: String(output).slice(0, 2000),
+          });
+        }
         if (/^\s*OK\s*$/m.test(output) || /CORRECTIONS:/i.test(output) === false) {
           this.emit({ type: 'log', agent: 'system', line: 'Relecture : validée.' });
           return;
@@ -174,7 +226,9 @@ class Orchestrator {
   async start({ projectDir, description, fullAuto, requireApproval, maxReviewLoops }) {
     this.cancelled = false;
     try {
+      this.initVault(projectDir, description);
       const tasks = await this.plan(description, projectDir, fullAuto);
+      this.createTaskNotes(tasks);
       this.emit({ type: 'plan', tasks });
       await this.execute(tasks, description, projectDir, {
         fullAuto,

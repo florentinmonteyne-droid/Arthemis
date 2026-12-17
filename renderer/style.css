@@ -89,6 +89,31 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .status-failed::before { content: '❌ '; color: var(--err); }
 .status-skipped::before { content: '⏭ '; }
 
+#memory canvas {
+  width: 100%;
+  height: 340px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+#noteList { list-style: none; margin: 12px 0 0; padding: 0; }
+#noteList li {
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.note-project { color: var(--accent); }
+.note-task { color: var(--warn); }
+.note-result { color: var(--ok); }
+.note-review { color: #b06cd9; }
+.note-decision { color: var(--err); }
+#refreshMemory { padding: 2px 10px; font-size: 12px; }
+
 #logOutput {
   background: var(--bg);
   border: 1px solid var(--border);
